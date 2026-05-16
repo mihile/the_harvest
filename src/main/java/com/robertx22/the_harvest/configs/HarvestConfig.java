@@ -1,7 +1,7 @@
 package com.robertx22.the_harvest.configs;
 
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.Arrays;
@@ -10,24 +10,24 @@ import java.util.List;
 
 public class HarvestConfig {
 
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec SPEC;
     public static final HarvestConfig CONFIG;
 
     static {
-        final Pair<HarvestConfig, ForgeConfigSpec> specPair = new ForgeConfigSpec.Builder().configure(HarvestConfig::new);
+        final Pair<HarvestConfig, ModConfigSpec> specPair = new ModConfigSpec.Builder().configure(HarvestConfig::new);
         SPEC = specPair.getRight();
         CONFIG = specPair.getLeft();
     }
 
 
-    public ForgeConfigSpec.DoubleValue MAP_SPAWN_CHANCE_ON_CHEST_LOOT;
+    public ModConfigSpec.DoubleValue MAP_SPAWN_CHANCE_ON_CHEST_LOOT;
 
-    public ForgeConfigSpec.DoubleValue LOOT_TABLE_CHANCE_PER_MOB;
+    public ModConfigSpec.DoubleValue LOOT_TABLE_CHANCE_PER_MOB;
 
-    public ForgeConfigSpec.ConfigValue<List<? extends String>> DIMENSION_CHANCE_MULTI;
+    public ModConfigSpec.ConfigValue<List<? extends String>> DIMENSION_CHANCE_MULTI;
 
 
-    public ForgeConfigSpec.IntValue MAX_TOTAL_MOB_SPAWNS;
+    public ModConfigSpec.IntValue MAX_TOTAL_MOB_SPAWNS;
 
 
     public static HarvestConfig get() {
@@ -51,12 +51,12 @@ public class HarvestConfig {
 
 
     public float getDimChanceMulti(Level level) {
-        String dimid = level.dimensionTypeId().location().toString();
+        String dimid = level.dimension().location().toString();
         var map = getDimChanceMap();
         return map.getOrDefault(dimid, 1F);
     }
 
-    HarvestConfig(ForgeConfigSpec.Builder b) {
+    HarvestConfig(ModConfigSpec.Builder b) {
         b.comment("The Harvest Configs")
                 .push("general");
 

@@ -1,5 +1,6 @@
 package com.robertx22.the_harvest.block;
 
+import com.mojang.serialization.MapCodec;
 import com.robertx22.library_of_exile.components.PlayerDataCapability;
 import com.robertx22.library_of_exile.dimension.MapDimensions;
 import com.robertx22.library_of_exile.utils.PlayerUtil;
@@ -17,7 +18,6 @@ import com.robertx22.the_harvest.structure.HarvestMapData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -37,8 +37,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class HarvestBlock extends BaseEntityBlock {
+    public static final MapCodec<HarvestBlock> CODEC = simpleCodec(x -> new HarvestBlock());
+
     public HarvestBlock() {
         super(BlockBehaviour.Properties.of().strength(10).noOcclusion().lightLevel(x -> 10));
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
     }
 
     @Override
@@ -99,10 +106,13 @@ public class HarvestBlock extends BaseEntityBlock {
 
 
     @Override
-    public InteractionResult use(BlockState pState, Level world, BlockPos pPos, Player p, InteractionHand pHand, BlockHitResult pHit) {
+    protected InteractionResult useWithoutItem(BlockState pState, Level world, BlockPos pPos, Player p, BlockHitResult pHit) {
 
         if (!world.isClientSide) {
             var be = world.getBlockEntity(pPos);
+            if (com.robertx22.the_harvest.main.HarvestMain.RUN_DEV_TOOLS) {
+                System.out.println("HarvestBlock: Used at " + pPos + " by " + p.getDisplayName().getString() + " BE: " + (be != null ? be.getClass().getSimpleName() : "null"));
+            }
 
             if (be instanceof HarvestBE obe) {
                 ItemStack stack = p.getMainHandItem();
@@ -114,24 +124,19 @@ public class HarvestBlock extends BaseEntityBlock {
                         p.sendSystemMessage(HarvestWords.RELIC_MAPS_ONLY.get().withStyle(ChatFormatting.RED));
                         return InteractionResult.SUCCESS;
                     }
-                    //HarvestMain.debugMsg(p, "Trying to start new map");
                     startNewMap(p, stack, obe);
-                    //HarvestMain.debugMsg(p, "Map started");
                 } else {
                     if (obe.isActivated()) {
-                        // HarvestMain.debugMsg(p, "Trying to join existing map");
                         joinCurrentMap(p, obe);
                     } else {
                         // only obelisks found in maps give maps
                         if (MapDimensions.isMap(world)) {
-                            if (!obe.gaveMap) {
+                             if (!obe.gaveMap) {
                                 obe.setGaveMap();
                                 var map = HarvestMapItem.blankMap(HarvestEntries.HARVEST_MAP_ITEM.get().getDefaultInstance(), true);
-                                PlayerUtil.giveItem(map, p);
-                                SoundUtils.playSound(p, SoundEvents.ITEM_PICKUP);
+                                com.robertx22.library_of_exile.utils.PlayerUtil.giveItem(map, p);
+                                com.robertx22.library_of_exile.utils.SoundUtils.playSound(p, net.minecraft.sounds.SoundEvents.ITEM_PICKUP);
                                 p.sendSystemMessage(HarvestWords.NEW_MAP_GIVEN.get().withStyle(ChatFormatting.LIGHT_PURPLE));
-                            } else {
-                                //HarvestMain.debugMsg(p, "Obelisk is not activated and already gave a map");
                             }
                         }
                     }

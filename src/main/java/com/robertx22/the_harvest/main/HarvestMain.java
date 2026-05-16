@@ -50,38 +50,43 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.data.event.GatherDataEvent;
-import net.minecraftforge.event.AttachCapabilitiesEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.event.AttachCapabilitiesEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.ModContainer;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.io.IOException;
 import java.util.*;
 import java.util.function.Consumer;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+
 @Mod("the_harvest")
 public class HarvestMain {
-    public static boolean RUN_DEV_TOOLS = false;
+    public static boolean RUN_DEV_TOOLS = true;
 
     public static String MODID = "the_harvest";
     public static String DIMENSION_ID = "the_harvest:harvest";
-    public static ResourceLocation DIMENSION_KEY = new ResourceLocation(DIMENSION_ID);
+    public static ResourceLocation DIMENSION_KEY = ResourceLocation.parse(DIMENSION_ID);
+    public static IEventBus MOD_BUS;
+    public static ModContainer MOD_CONTAINER;
 
     public static ModRequiredRegisterInfo REGISTER_INFO = new ModRequiredRegisterInfo(MODID);
 
     public static ResourceLocation id(String id) {
-        return new ResourceLocation(MODID, id);
+        return ResourceLocation.fromNamespaceAndPath(MODID, id);
     }
 
     // other
@@ -103,13 +108,14 @@ public class HarvestMain {
         }
     }
 
-    public HarvestMain() {
-        final IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+    public HarvestMain(IEventBus bus, ModContainer modContainer) {
+        MOD_BUS = bus;
+        MOD_CONTAINER = modContainer;
         OrderedModConstructor.register(new HarvestModConstructor(MODID), bus);
 
-        DistExecutor.runWhenOn(Dist.CLIENT, () -> () -> {
+        if (FMLEnvironment.dist == Dist.CLIENT) {
             bus.addListener(this::clientSetup);
-        });
+        }
 
 
         new MapRegisterBuilder(MAP)
@@ -135,7 +141,7 @@ public class HarvestMain {
         ApiForgeEvents.registerForgeEvent(GatherDataEvent.class, event -> {
             var output = event.getGenerator().getPackOutput();
             var chestsLootTables = new LootTableProvider.SubProviderEntry(HarvestLootTables.Provider::new, LootContextParamSets.CHEST);
-            var provider = new LootTableProvider(output, Set.of(), List.of(chestsLootTables));
+            var provider = new LootTableProvider(output, Set.of(), List.of(chestsLootTables), event.getLookupProvider());
             event.getGenerator().addProvider(true, provider);
 
             if (RUN_DEV_TOOLS) {
@@ -151,7 +157,7 @@ public class HarvestMain {
         });
 
 
-        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, HarvestConfig.SPEC);
+        MOD_CONTAINER.registerConfig(ModConfig.Type.SERVER, HarvestConfig.SPEC);
 
 
         bus.addListener(this::commonSetupEvent);
@@ -163,8 +169,8 @@ public class HarvestMain {
                 .displayItems(new CreativeModeTab.DisplayItemsGenerator() {
                     @Override
                     public void accept(CreativeModeTab.ItemDisplayParameters param, CreativeModeTab.Output output) {
-                        for (Item item : ForgeRegistries.ITEMS) {
-                            if (ForgeRegistries.ITEMS.getKey(item).getNamespace().equals(HarvestMain.MODID)) {
+                        for (Item item : BuiltInRegistries.ITEM) {
+                            if (BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(HarvestMain.MODID)) {
                                 output.accept(item);
                             }
                         }
@@ -226,22 +232,49 @@ public class HarvestMain {
             }
         });
 
-        System.out.println("The Harvest loaded.");
+        System.out.println("###########################################");
+        System.out.println("THE HARVEST MOD LOADED - VERSION 1.1.1-PATCHED");
+        System.out.println("###########################################");
 
     }
 
     //copied from livingentity
     // maybe put in lib mod
     protected void dropFromLootTable(LivingEntity en, ResourceLocation table, DamageSource pDamageSource) {
-        ResourceLocation resourcelocation = table;
-        LootTable loottable = en.level().getServer().getLootData().getLootTable(resourcelocation);
-        LootParams.Builder lootparams$builder = (new LootParams.Builder((ServerLevel) en.level()))
-                .withParameter(LootContextParams.THIS_ENTITY, en)
-                .withParameter(LootContextParams.ORIGIN, en.position())
-                .withParameter(LootContextParams.DAMAGE_SOURCE, pDamageSource).withOptionalParameter(LootContextParams.KILLER_ENTITY, pDamageSource.getEntity())
-                .withOptionalParameter(LootContextParams.DIRECT_KILLER_ENTITY, pDamageSource.getDirectEntity());
-        LootParams lootparams = lootparams$builder.create(LootContextParamSets.ENTITY);
-        loottable.getRandomItems(lootparams, en.getLootTableSeed(), en::spawnAtLocation);
+        if (en.level() instanceof ServerLevel serverLevel) {
+            if (RUN_DEV_TOOLS) {
+                System.out.println("HarvestMain: dropFromLootTable called for " + en.getDisplayName().getString() + " with table " + table);
+            }
+            LootTable loottable = serverLevel.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, table));
+            
+            if (loottable == LootTable.EMPTY) {
+                if (RUN_DEV_TOOLS) {
+                    System.out.println("HarvestMain: LOOT TABLE IS EMPTY! " + table);
+                }
+                return;
+            }
+
+            LootParams.Builder builder = (new LootParams.Builder(serverLevel))
+                    .withParameter(LootContextParams.THIS_ENTITY, en)
+                    .withParameter(LootContextParams.ORIGIN, en.position())
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, pDamageSource)
+                    .withOptionalParameter(LootContextParams.ATTACKING_ENTITY, pDamageSource.getEntity())
+                    .withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, pDamageSource.getDirectEntity());
+
+            LootParams params = builder.create(LootContextParamSets.ENTITY);
+            List<ItemStack> items = loottable.getRandomItems(params);
+            
+            if (RUN_DEV_TOOLS) {
+                System.out.println("HarvestMain: Loot table generated " + items.size() + " items");
+            }
+
+            items.forEach(stack -> {
+                if (RUN_DEV_TOOLS) {
+                    System.out.println("HarvestMain: Spawning item " + stack.getDisplayName().getString());
+                }
+                en.spawnAtLocation(stack);
+            });
+        }
     }
 
     private static List<Integer> mygetEmptySlotsRandomized(Container inventory, Random rand) {
@@ -281,15 +314,6 @@ public class HarvestMain {
 
         ComponentInit.reg();
 
-        MinecraftForge.EVENT_BUS.addGenericListener(Level.class, (Consumer<AttachCapabilitiesEvent<Level>>) x -> {
-            x.addCapability(HarvestMapCap.RESOURCE, new HarvestMapCap(x.getObject()));
-        });
-
-        MinecraftForge.EVENT_BUS.addGenericListener(Entity.class, (Consumer<AttachCapabilitiesEvent<Entity>>) x -> {
-            if (x.getObject() instanceof LivingEntity en) {
-                x.addCapability(HarvestEntityCap.RESOURCE, new HarvestEntityCap(en));
-            }
-        });
 
     }
 

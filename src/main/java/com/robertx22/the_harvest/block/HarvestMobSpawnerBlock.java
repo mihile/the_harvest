@@ -1,5 +1,6 @@
 package com.robertx22.the_harvest.block;
 
+import com.mojang.serialization.MapCodec;
 import com.robertx22.the_harvest.block_entity.HarvestSpawnerBE;
 import com.robertx22.the_harvest.main.HarvestMain;
 import com.robertx22.the_harvest.structure.HarvestMapCap;
@@ -15,8 +16,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class HarvestMobSpawnerBlock extends BaseEntityBlock {
+    public static final MapCodec<HarvestMobSpawnerBlock> CODEC = simpleCodec(x -> new HarvestMobSpawnerBlock());
+
     public HarvestMobSpawnerBlock() {
         super(BlockBehaviour.Properties.of().strength(2).noOcclusion());
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
     }
 
     @Nullable

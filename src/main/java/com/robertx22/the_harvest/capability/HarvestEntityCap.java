@@ -2,51 +2,31 @@ package com.robertx22.the_harvest.capability;
 
 import com.google.gson.JsonSyntaxException;
 import com.robertx22.library_of_exile.utils.LoadSave;
-import com.robertx22.the_harvest.main.HarvestMain;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
-import net.minecraftforge.common.util.INBTSerializable;
-import net.minecraftforge.common.util.LazyOptional;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.common.util.INBTSerializable;
+import net.minecraft.core.HolderLookup;
 
-public class HarvestEntityCap implements ICapabilityProvider, INBTSerializable<CompoundTag> {
+public class HarvestEntityCap implements INBTSerializable<CompoundTag> {
 
     public LivingEntity en;
 
-    public static final ResourceLocation RESOURCE = new ResourceLocation(HarvestMain.MODID, "entity");
-    public static Capability<HarvestEntityCap> INSTANCE = CapabilityManager.get(new CapabilityToken<>() {
-    });
-
-    transient final LazyOptional<HarvestEntityCap> supp = LazyOptional.of(() -> this);
-
-    public HarvestEntityCap(LivingEntity en) {
-        this.en = en;
+    public HarvestEntityCap() {
     }
 
     public static HarvestEntityCap get(LivingEntity entity) {
-        return entity.getCapability(INSTANCE).orElse(new HarvestEntityCap(entity));
+        return entity.getData(com.robertx22.the_harvest.main.HarvestEntries.ENTITY.get()).init(entity);
+    }
+
+    public HarvestEntityCap init(LivingEntity en) {
+        this.en = en;
+        return this;
     }
 
     public HarvestEntityData data = new HarvestEntityData();
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == INSTANCE) {
-            return supp.cast();
-        }
-        return LazyOptional.empty();
-
-    }
-
-    @Override
-    public CompoundTag serializeNBT() {
+    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
         var nbt = new CompoundTag();
 
         try {
@@ -61,7 +41,7 @@ public class HarvestEntityCap implements ICapabilityProvider, INBTSerializable<C
     }
 
     @Override
-    public void deserializeNBT(CompoundTag nbt) {
+    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
 
         try {
             this.data = LoadSave.loadOrBlank(HarvestEntityData.class, new HarvestEntityData(), nbt, "data", new HarvestEntityData());

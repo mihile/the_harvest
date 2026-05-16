@@ -7,7 +7,7 @@ import com.robertx22.the_harvest.structure.HarvestMapCap;
 import com.robertx22.the_harvest.structure.HarvestWorldData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public class HarvestCommands {
 

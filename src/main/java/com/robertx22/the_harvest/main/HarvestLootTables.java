@@ -1,7 +1,10 @@
 package com.robertx22.the_harvest.main;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.LootTableSubProvider;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -16,9 +19,11 @@ public class HarvestLootTables {
 
 
     public static class Provider implements LootTableSubProvider {
+        public Provider(HolderLookup.Provider provider) {
+        }
 
         @Override
-        public void generate(BiConsumer<ResourceLocation, LootTable.Builder> output) {
+        public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
 
             var essB = LootTable.lootTable()
                     .withPool(LootPool.lootPool().setRolls(UniformGenerator.between(1, 2))
@@ -32,7 +37,7 @@ public class HarvestLootTables {
                                     .add(LootItem.lootTableItem(Items.MELON))
                     );
 
-            output.accept(LOOT, essB);
+            output.accept(ResourceKey.create(Registries.LOOT_TABLE, LOOT), essB);
 
 
         }
