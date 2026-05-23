@@ -75,7 +75,7 @@ import net.minecraft.resources.ResourceKey;
 
 @Mod("the_harvest")
 public class HarvestMain {
-    public static boolean RUN_DEV_TOOLS = true;
+    public static boolean RUN_DEV_TOOLS = false;
 
     public static String MODID = "the_harvest";
     public static String DIMENSION_ID = "the_harvest:harvest";
